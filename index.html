@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledgerline — Run the whole business from one ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14181D;
+    --ink-soft:#1B2129;
+    --ink-line:#2B333D;
+    --paper:#F3EEE3;
+    --paper-line:#DED4B9;
+    --amber:#E3A33E;
+    --amber-dim:#C98A2C;
+    --rust:#C1502E;
+    --sage:#6E8B5D;
+    --muted:#8A8F97;
+    --muted-on-paper:#767065;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  a{color:inherit;}
+  img,svg{display:block;max-width:100%;}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px;}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+  @media (max-width:640px){.wrap{padding:0 20px;}}
+
+  /* ---------- NAV ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(20,24,29,0.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--ink-line);
+  }
+  nav.wrap{
+    display:flex;align-items:center;justify-content:space-between;
+    height:76px;
+  }
+  .logo{
+    display:flex;align-items:center;gap:10px;
+    font-family:'Fraunces',serif;font-size:20px;font-weight:600;
+    text-decoration:none;color:var(--paper);
+  }
+  .logo .mark{
+    width:26px;height:26px;border:1.5px solid var(--amber);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--amber);
+  }
+  .navlinks{display:flex;align-items:center;gap:36px;font-size:15px;}
+  .navlinks a{text-decoration:none;color:var(--muted);transition:color .15s;}
+  .navlinks a:hover{color:var(--paper);}
+  @media (max-width:760px){ .navlinks a.hide-mobile{display:none;} }
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:11px 20px;border-radius:2px;
+    font-size:14.5px;font-weight:500;text-decoration:none;
+    border:1px solid transparent;cursor:pointer;
+    transition:transform .15s ease, background .15s ease, border-color .15s ease;
+    font-family:'IBM Plex Sans',sans-serif;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-amber{background:var(--amber);color:var(--ink);}
+  .btn-amber:hover{background:#EEB158;}
+  .btn-ghost{border-color:var(--ink-line);color:var(--paper);}
+  .btn-ghost:hover{border-color:var(--muted);}
+  .btn-ghost-paper{border-color:var(--paper-line);color:var(--ink);}
+  .btn-ghost-paper:hover{border-color:var(--ink);}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:88px 0 100px;}
+  .hero-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:64px;align-items:center;}
+  @media (max-width:920px){.hero-grid{grid-template-columns:1fr;gap:56px;}}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--amber);margin-bottom:18px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--amber);}
+  .hero h1{
+    font-size:clamp(38px,5.4vw,60px);line-height:1.05;color:var(--paper);
+  }
+  .hero h1 em{color:var(--amber);font-style:normal;}
+  .hero p.lede{
+    font-size:18px;line-height:1.6;color:var(--muted);max-width:44ch;
+    margin:26px 0 34px;
+  }
+  .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:34px;}
+  .trust{font-size:13px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .trust strong{color:var(--paper);font-weight:500;}
+
+  /* ---------- LEDGER WIDGET (signature) ---------- */
+  .ledger{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:3px;
+    position:relative;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.5), 0 0 0 1px var(--paper-line);
+    overflow:hidden;
+  }
+  .ledger-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:22px 26px 14px;border-bottom:2px solid var(--ink);
+  }
+  .ledger-head .title{font-family:'Fraunces',serif;font-weight:600;font-size:17px;}
+  .ledger-head .date{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted-on-paper);}
+  .ledger-body{
+    padding:6px 26px 10px;
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 43px,
+      var(--paper-line) 43px,
+      var(--paper-line) 44px
+    );
+  }
+  .ledger-row{
+    display:flex;justify-content:space-between;align-items:center;
+    height:44px;font-size:14.5px;
+  }
+  .ledger-row .label{color:#4B463C;}
+  .ledger-row .label .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted-on-paper);
+    margin-right:8px;
+  }
+  .ledger-row .value{font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .ledger-row .value.up{color:var(--sage);}
+  .ledger-row .value.down{color:var(--rust);}
+  .ledger-foot{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 26px 22px;
+  }
+  .ledger-foot .balance-label{font-size:12px;color:var(--muted-on-paper);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em;}
+  .ledger-foot .balance{font-family:'Fraunces',serif;font-size:26px;font-weight:600;}
+  .stamp{
+    position:absolute;right:24px;bottom:18px;
+    width:92px;height:92px;border-radius:50%;
+    border:2px solid var(--sage);color:var(--sage);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em;
+    transform:rotate(-14deg) scale(0);
+    opacity:0;
+    animation:stamp-in .4s ease-out 1.1s forwards;
+  }
+  @keyframes stamp-in{
+    0%{transform:rotate(-14deg) scale(1.6);opacity:0;}
+    60%{transform:rotate(-14deg) scale(0.92);opacity:1;}
+    100%{transform:rotate(-14deg) scale(1);opacity:1;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stamp{animation:none;opacity:1;transform:rotate(-14deg) scale(1);}
+  }
+
+  /* ---------- SECTION LABELS ---------- */
+  .section{padding:100px 0;}
+  .section-head{max-width:640px;margin-bottom:56px;}
+  .section-eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--amber);margin-bottom:14px;
+  }
+  .section h2{font-size:clamp(28px,3.6vw,38px);color:var(--paper);line-height:1.15;}
+  .section-head p{color:var(--muted);font-size:16.5px;margin-top:16px;line-height:1.6;}
+
+  /* ---------- FEATURES (ledger tab cards) ---------- */
+  .features{background:var(--ink-soft);border-top:1px solid var(--ink-line);border-bottom:1px solid var(--ink-line);}
+  .feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ink-line);border:1px solid var(--ink-line);}
+  @media (max-width:920px){.feature-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.feature-grid{grid-template-columns:1fr;}}
+  .feature-card{
+    background:var(--ink-soft);
+    padding:32px 26px;
+    position:relative;
+  }
+  .feature-card .tab{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--amber);
+    letter-spacing:.08em;text-transform:uppercase;margin-bottom:22px;
+    display:block;
+  }
+  .feature-card h3{font-size:19px;color:var(--paper);margin-bottom:10px;font-weight:500;}
+  .feature-card p{font-size:14.5px;line-height:1.6;color:var(--muted);margin:0;}
+
+  /* ---------- WORKFLOW ---------- */
+  .workflow-list{display:flex;flex-direction:column;}
+  .wf-step{
+    display:grid;grid-template-columns:80px 1fr;gap:24px;
+    padding:30px 0;border-top:1px solid var(--ink-line);
+  }
+  .wf-step:last-child{border-bottom:1px solid var(--ink-line);}
+  .wf-num{font-family:'IBM Plex Mono',monospace;color:var(--amber);font-size:14px;padding-top:4px;}
+  .wf-step h3{font-size:21px;color:var(--paper);margin-bottom:8px;font-weight:500;}
+  .wf-step p{color:var(--muted);font-size:15.5px;line-height:1.65;max-width:56ch;margin:0;}
+
+  /* ---------- PROOF / STATS BAND ---------- */
+  .proof{background:var(--paper);color:var(--ink);}
+  .proof-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    background-image:repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--paper-line) calc(25% - 1px), var(--paper-line) 25%);
+  }
+  @media (max-width:760px){
+    .proof-grid{grid-template-columns:repeat(2,1fr);background-image:none;}
+    .proof-stat{border-right:1px solid var(--paper-line);}
+    .proof-stat:nth-child(2n){border-right:none;}
+  }
+  .proof-stat{padding:44px 30px;}
+  .proof-stat .num{font-family:'Fraunces',serif;font-size:44px;font-weight:600;}
+  .proof-stat .lbl{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted-on-paper);text-transform:uppercase;letter-spacing:.06em;margin-top:8px;}
+
+  /* ---------- TESTIMONIAL ---------- */
+  .testimonial{background:var(--ink);}
+  .note{
+    max-width:720px;margin:0 auto;
+    background:var(--paper);color:var(--ink);
+    padding:44px 48px;border-radius:2px;position:relative;
+    box-shadow:0 24px 50px -24px rgba(0,0,0,.55);
+  }
+  .note::before{
+    content:"";position:absolute;top:-10px;left:40px;width:64px;height:20px;
+    background:rgba(227,163,62,.55);transform:rotate(-2deg);
+  }
+  .note blockquote{
+    font-family:'Fraunces',serif;font-style:italic;font-weight:500;
+    font-size:22px;line-height:1.5;margin:14px 0 22px;color:var(--ink);
+  }
+  .note .attr{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted-on-paper);}
+  .note .attr strong{color:var(--ink);font-weight:500;font-family:'IBM Plex Sans',sans-serif;}
+
+  /* ---------- PRICING ---------- */
+  .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  @media (max-width:860px){.pricing-grid{grid-template-columns:1fr;}}
+  .price-card{
+    border:1px solid var(--ink-line);border-radius:3px;padding:34px 28px;
+    display:flex;flex-direction:column;
+    background:var(--ink-soft);
+  }
+  .price-card.featured{border-color:var(--amber);position:relative;background:#20191029;}
+  .price-card.featured::before{
+    content:"MOST CHOSEN";
+    position:absolute;top:-11px;left:28px;
+    background:var(--amber);color:var(--ink);
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;
+    padding:4px 10px;border-radius:2px;font-weight:500;
+  }
+  .price-card .tier{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--paper);}
+  .price-card .desc{font-size:13.5px;color:var(--muted);margin-top:6px;min-height:36px;}
+  .price-card .amount{margin:22px 0 6px;display:flex;align-items:baseline;gap:6px;}
+  .price-card .amount .n{font-family:'Fraunces',serif;font-size:38px;color:var(--paper);font-weight:600;}
+  .price-card .amount .per{font-size:13px;color:var(--muted);}
+  .price-card ul{list-style:none;padding:0;margin:26px 0 30px;display:flex;flex-direction:column;gap:12px;}
+  .price-card li{font-size:14px;color:#C7CBD1;padding-left:20px;position:relative;}
+  .price-card li::before{content:"—";position:absolute;left:0;color:var(--amber);}
+  .price-card .btn{margin-top:auto;justify-content:center;}
+
+  /* ---------- CTA BAND ---------- */
+  .cta-band{
+    background:linear-gradient(135deg,#1B2129,#14181D);
+    border-top:1px solid var(--ink-line);
+    padding:90px 0;text-align:center;
+  }
+  .cta-band h2{font-size:clamp(30px,4vw,42px);color:var(--paper);max-width:640px;margin:0 auto 20px;}
+  .cta-band p{color:var(--muted);font-size:16.5px;margin-bottom:34px;}
+  .cta-band .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--ink-line);padding:44px 0;}
+  .foot-grid{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;}
+  footer .logo{font-size:16px;}
+  footer .foot-links{display:flex;gap:28px;font-size:13.5px;color:var(--muted);}
+  footer .foot-links a{text-decoration:none;color:var(--muted);}
+  footer .foot-links a:hover{color:var(--paper);}
+  footer .copy{font-size:12.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a href="#top" class="logo"><span class="mark">L</span>Ledgerline</a>
+    <div class="navlinks">
+      <a href="#features" class="hide-mobile">Features</a>
+      <a href="#workflow" class="hide-mobile">How it works</a>
+      <a href="#pricing" class="hide-mobile">Pricing</a>
+      <a href="#" class="hide-mobile">Log in</a>
+      <a href="#pricing" class="btn btn-amber">Start free</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero wrap hero-grid">
+    <div>
+      <div class="eyebrow">Business management, one system</div>
+      <h1>Run the whole<br>business from <em>one ledger.</em></h1>
+      <p class="lede">Inventory, invoicing, payroll and reporting stop living in six different tabs. Ledgerline gives every number in your business one home — and one source of truth.</p>
+      <div class="hero-ctas">
+        <a href="#pricing" class="btn btn-amber">Start free — no card needed</a>
+        <a href="#workflow" class="btn btn-ghost">See how it works</a>
+      </div>
+      <div class="trust"><strong>4,200+</strong> owners close their books with Ledgerline every month</div>
+    </div>
+
+    <div class="ledger" id="ledgerWidget">
+      <div class="ledger-head">
+        <span class="title">Daily Ledger</span>
+        <span class="date mono">1 JUL 2026</span>
+      </div>
+      <div class="ledger-body">
+        <div class="ledger-row"><span class="label"><span class="tag">01</span>Revenue, today</span><span class="value up" id="ledgerRevenue">₹ 0</span></div>
+        <div class="ledger-row"><span class="label"><span class="tag">02</span>Orders shipped</span><span class="value" id="ledgerOrders">0</span></div>
+        <div class="ledger-row"><span class="label"><span class="tag">03</span>Invoices paid</span><span class="value up">18 / 21</span></div>
+        <div class="ledger-row"><span class="label"><span class="tag">04</span>Low-stock alerts</span><span class="value down">3 items</span></div>
+        <div class="ledger-row"><span class="label"><span class="tag">05</span>Payroll run</span><span class="value">Scheduled, Fri</span></div>
+      </div>
+      <div class="ledger-foot">
+        <div>
+          <div class="balance-label">Net position</div>
+          <div class="balance" id="ledgerBalance">₹ 0</div>
+        </div>
+      </div>
+      <div class="stamp">BOOKS<br>BALANCED</div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <div class="wrap section">
+      <div class="section-head">
+        <div class="section-eyebrow">The four ledgers</div>
+        <h2>Every part of the business, kept in its own column.</h2>
+        <p>Ledgerline isn't a bundle of separate apps wearing one logo. Every module writes to the same ledger, so a sale updates stock, revenue, and payroll in the same motion.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <span class="tab">Inventory</span>
+          <h3>Stock that counts itself</h3>
+          <p>Track quantity, cost and reorder points across every location, with alerts before a shelf goes empty.</p>
+        </div>
+        <div class="feature-card">
+          <span class="tab">Invoicing</span>
+          <h3>Invoices that chase themselves</h3>
+          <p>Send, track and follow up on invoices automatically, in the currency and language your client expects.</p>
+        </div>
+        <div class="feature-card">
+          <span class="tab">Payroll</span>
+          <h3>Payroll without the spreadsheet</h3>
+          <p>Run payroll, file the paperwork, and pay your team on time, every time, without touching a formula.</p>
+        </div>
+        <div class="feature-card">
+          <span class="tab">Reporting</span>
+          <h3>A P&amp;L that updates itself</h3>
+          <p>Profit and loss, cash flow and margins, current to the minute — no month-end reconstruction required.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section class="section wrap" id="workflow">
+    <div class="section-head">
+      <div class="section-eyebrow">Getting set up</div>
+      <h2>Three steps between here and a closed set of books.</h2>
+    </div>
+    <div class="workflow-list">
+      <div class="wf-step">
+        <div class="wf-num mono">01</div>
+        <div>
+          <h3>Connect your data</h3>
+          <p>Import your existing spreadsheets, bank feeds and POS history. Ledgerline reconciles them into one ledger in minutes, not weeks.</p>
+        </div>
+      </div>
+      <div class="wf-step">
+        <div class="wf-num mono">02</div>
+        <div>
+          <h3>Automate the busywork</h3>
+          <p>Set the rules once — reorder points, invoice reminders, payroll schedules — and let Ledgerline run them without you watching.</p>
+        </div>
+      </div>
+      <div class="wf-step">
+        <div class="wf-num mono">03</div>
+        <div>
+          <h3>Decide with a clear view</h3>
+          <p>Open one dashboard for margins, cash position and team costs, and make the call with numbers you don't have to double-check.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROOF -->
+  <section class="proof">
+    <div class="wrap proof-grid">
+      <div class="proof-stat"><div class="num">4,200+</div><div class="lbl">Businesses on Ledgerline</div></div>
+      <div class="proof-stat"><div class="num">₹38 Cr</div><div class="lbl">Processed monthly</div></div>
+      <div class="proof-stat"><div class="num">11 hrs</div><div class="lbl">Saved per owner, per week</div></div>
+      <div class="proof-stat"><div class="num">99.95%</div><div class="lbl">Uptime, last 12 months</div></div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIAL -->
+  <section class="section testimonial wrap">
+    <div class="note">
+      <blockquote>"We closed our first Ledgerline month in an afternoon. Before this, closing the books took my accountant the better part of a week."</blockquote>
+      <div class="attr"><strong>Meera Nair</strong> — Owner, Coastline Retail Co.</div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section wrap" id="pricing">
+    <div class="section-head">
+      <div class="section-eyebrow">Pricing</div>
+      <h2>One ledger, three ways to size it.</h2>
+      <p>Every plan includes inventory, invoicing and reporting. Switch or cancel whenever the business changes shape.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="tier">Starter</div>
+        <div class="desc">For a single location finding its footing.</div>
+        <div class="amount"><span class="n">₹0</span><span class="per">/ month</span></div>
+        <ul>
+          <li>Up to 200 ledger entries / mo</li>
+          <li>1 team seat</li>
+          <li>Inventory &amp; invoicing</li>
+          <li>Email support</li>
+        </ul>
+        <a href="#" class="btn btn-ghost">Start free</a>
+      </div>
+      <div class="price-card featured">
+        <div class="tier">Growth</div>
+        <div class="desc">For teams running more than one till.</div>
+        <div class="amount"><span class="n">₹2,499</span><span class="per">/ month</span></div>
+        <ul>
+          <li>Unlimited ledger entries</li>
+          <li>Up to 10 team seats</li>
+          <li>Payroll &amp; automated reminders</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="#" class="btn btn-amber">Start 14-day trial</a>
+      </div>
+      <div class="price-card">
+        <div class="tier">Scale</div>
+        <div class="desc">For multi-location operations.</div>
+        <div class="amount"><span class="n">Custom</span></div>
+        <ul>
+          <li>Unlimited seats &amp; locations</li>
+          <li>Dedicated account manager</li>
+          <li>Custom reporting &amp; API access</li>
+          <li>Onboarding support</li>
+        </ul>
+        <a href="#" class="btn btn-ghost">Talk to sales</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Close this month's books in an afternoon, not a week.</h2>
+      <p>Set up takes about fifteen minutes. No card required to start.</p>
+      <div class="btns">
+        <a href="#pricing" class="btn btn-amber">Start free</a>
+        <a href="#workflow" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <a href="#top" class="logo"><span class="mark">L</span>Ledgerline</a>
+    <div class="foot-links">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#">Privacy</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="copy">© 2026 Ledgerline. All figures illustrative.</div>
+  </div>
+</footer>
+
+<script>
+  // Animate the hero ledger numbers on load
+  (function(){
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var revenueEl = document.getElementById('ledgerRevenue');
+    var ordersEl = document.getElementById('ledgerOrders');
+    var balanceEl = document.getElementById('ledgerBalance');
+
+    function formatINR(n){
+      return '₹ ' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    var targetRevenue = 42180;
+    var targetOrders = 128;
+    var targetBalance = 118450;
+
+    if(reduced){
+      revenueEl.textContent = formatINR(targetRevenue);
+      ordersEl.textContent = targetOrders;
+      balanceEl.textContent = formatINR(targetBalance);
+      return;
+    }
+
+    var duration = 900;
+    var start = null;
+
+    function step(ts){
+      if(!start) start = ts;
+      var progress = Math.min((ts - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      revenueEl.textContent = formatINR(targetRevenue * eased);
+      ordersEl.textContent = Math.round(targetOrders * eased);
+      balanceEl.textContent = formatINR(targetBalance * eased);
+      if(progress < 1){
+        requestAnimationFrame(step);
+      }
+    }
+    requestAnimationFrame(step);
+  })();
+</script>
+
+</body>
+</html>
